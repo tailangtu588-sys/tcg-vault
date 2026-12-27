@@ -155,6 +155,22 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .hidden { display: none !important; }
+    
+    #tab-cards,
+    #tab-cards > div,
+    #cards-list-container,
+    #cards-list-container > div {
+      min-width: 0;
+      max-width: 100%;
+    }
+    #card-status-filter {
+      max-width: 145px;
+      flex-shrink: 0;
+    }
+    #cards-list-container .grid,
+    #cards-list-container .grid > * {
+      min-width: 0;
+    }
   </style>
 </head>
 <body>
