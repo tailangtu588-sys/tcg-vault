@@ -24,11 +24,9 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0;
-      height: var(--app-vh, 100dvh);
+      height: 100dvh;
       min-height: 0;
       overflow: hidden;
-      background: var(--bg);
-      color: var(--text);
     }
     body {
       display: flex;
@@ -1578,10 +1576,8 @@
 
     // Modal Helpers
     function syncViewportHeight() {
-      const vh = window.innerHeight;
-      document.documentElement.style.setProperty("--app-vh", `${vh}px`);
-      const mainEl = document.querySelector("main");
-      if (mainEl) mainEl.scrollTop = mainEl.scrollTop;
+      document.documentElement.style.removeProperty("--app-vh");
+      document.body.style.removeProperty("height");
     }
     if (window.visualViewport) {
       window.visualViewport.addEventListener("resize", () => {
