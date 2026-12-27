@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TCG Vault" />
+  <title>TCG Vault - MTG & Lorcana</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131b2e;
+      --card-2: #1a243d;
+      --border: #263352;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --mtg: #a855f7;
+      --lorcana: #06b6d4;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Segoe UI", sans-serif;
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+    }
+    /* iPhone入力時の自動ズーム防止 */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 12px;
+      font-weight: 600;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .pill {
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .pill.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+    .pill.active-mtg {
+      background: #7e22ce;
+      border-color: #a855f7;
+      color: #fff;
+    }
+    .pill.active-lorcana {
+      background: #0e7490;
+      border-color: #06b6d4;
+      color: #fff;
+    }
+    .enchanted-ring {
+      border: 2px solid #f59e0b !important;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(245, 158, 11, 0.15));
+    }
+    .nav-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(11, 15, 25, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      border-radius: 12px;
+      font-size: 11px;
+      color: var(--muted);
+      background: transparent;
+      border: none;
+    }
+    .nav-btn.active {
+      color: #60a5fa;
+      background: rgba(59, 130, 246, 0.12);
+      font-weight: 700;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 60;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+      .modal-sheet { border-radius: 22px; max-height: 88vh; }
+    }
+    .card-thumb {
+      aspect-ratio: 63 / 88;
+      width: 100%;
+      object-fit: cover;
+      border-radius: 10px;
+      background: #1e293b;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0b0f19]/90 backdrop-blur-md">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+          <span>TCG Vault</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">MTG</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">Lorcana</span>
+        </h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="sync-badge" onclick="openSettingsModal()" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 flex items-center gap-1.5">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="sync-text">ローカル保存</span>
+        </button>
+        <button onclick="openSettingsModal()" class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200" title="設定・ログイン">⚙</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-3xl mx-auto px-4 pt-4">
+    <!-- TAB 1: HOME -->
+    <section id="tab-home" class="space-y-4"></section>
+
+    <!-- TAB 2: CARDS -->
+    <section id="tab-cards" class="hidden space-y-3">
+      <div class="flex items-center gap-2">
+        <input id="card-search-input" type="search" placeholder="カード名・セット・メモで検索..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-400 focus:outline-none focus:border-blue-500" />
+        <button onclick="openCardModal()" class="btn bg-blue-600 text-white px-4 py-2.5 text-sm shrink-0">＋ 登録</button>
+      </div>
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button class="pill active" data-card-game="ALL" onclick="setCardGameFilter('ALL')">すべて</button>
+        <button class="pill" data-card-game="MTG" onclick="setCardGameFilter('MTG')">MTG</button>
+        <button class="pill" data-card-game="Lorcana" onclick="setCardGameFilter('Lorcana')">ロルカナ</button>
+        <select id="card-status-filter" onchange="renderCardsList()" class="bg-slate-900 border border-slate-700 text-slate-200 rounded-full px-3 py-1.5 text-sm">
+          <option value="ALL">保管状態: すべて</option>
+          <option value="マグネットローダー">マグネットローダー</option>
+          <option value="PSA鑑定済み">PSA鑑定済み</option>
+          <option value="PSA鑑定待ち">PSA鑑定待ち</option>
+          <option value="ダブルスリーブ">ダブルスリーブ</option>
+          <option value="デッキ内">デッキ内</option>
+          <option value="ファイル">ファイル</option>
+          <option value="未開封">未開封</option>
+        </select>
+        <button id="card-view-toggle" onclick="toggleCardViewMode()" class="pill shrink-0">リスト表示へ</button>
+      </div>
+      <div id="cards-list-container"></div>
+    </section>
+
+    <!-- TAB 3: DECKS -->
+    <section id="tab-decks" class="hidden space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <button class="pill active" data-deck-game="ALL" onclick="setDeckGameFilter('ALL')">すべて</button>
+          <button class="pill" data-deck-game="MTG" onclick="setDeckGameFilter('MTG')">MTG</button>
+          <button class="pill" data-deck-game="Lorcana" onclick="setDeckGameFilter('Lorcana')">ロルカナ</button>
+        </div>
+        <button onclick="openDeckFormModal()" class="btn bg-blue-600 text-white px-4 py-2 text-sm shrink-0">＋ デッキ</button>
+      </div>
+      <div id="decks-list-container" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 4: BOXES -->
+    <section id="tab-boxes" class="hidden space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <button class="pill active" data-box-game="ALL" onclick="setBoxGameFilter('ALL')">すべて</button>
+          <button class="pill" data-box-game="MTG" onclick="setBoxGameFilter('MTG')">MTG</button>
+          <button class="pill" data-box-game="Lorcana" onclick="setBoxGameFilter('Lorcana')">ロルカナ</button>
+        </div>
+        <button onclick="openBoxModal()" class="btn bg-blue-600 text-white px-4 py-2 text-sm shrink-0">＋ BOX記録</button>
+      </div>
+      <div id="boxes-summary" class="panel p-3.5 flex items-center justify-between"></div>
+      <div id="boxes-list-container" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 5: ANALYTICS -->
+    <section id="tab-analytics" class="hidden space-y-4">
+      <div class="panel p-4">
+        <h3 class="font-bold text-sm text-slate-200 mb-3">ゲーム別：評価額 vs 購入額</h3>
+        <div class="h-56 relative"><canvas id="chart-game"></canvas></div>
+      </div>
+      <div class="panel p-4">
+        <h3 class="font-bold text-sm text-slate-200 mb-3">保管状態別（枚数）</h3>
+        <div class="h-56 relative"><canvas id="chart-status"></canvas></div>
+      </div>
+      <div class="panel p-4 space-y-3">
+        <h3 class="font-bold text-sm text-slate-200">データ管理・バックアップ</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportJSON()" class="btn bg-slate-800 border border-slate-700 text-white py-2.5 text-sm">JSON書き出し</button>
+          <button onclick="document.getElementById('import-file').click()" class="btn bg-slate-800 border border-slate-700 text-white py-2.5 text-sm">JSON読み込み</button>
+          <input id="import-file" type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+        </div>
+        <button onclick="deleteSampleData()" class="btn w-full bg-rose-950/60 border border-rose-800/70 text-rose-200 py-2.5 text-sm">サンプルデータのみ一括削除</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="nav-bar">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')"><span class="text-lg">🏠</span><span>ホーム</span></button>
+    <button class="nav-btn" data-tab="cards" onclick="switchTab('cards')"><span class="text-lg">🃏</span><span>カード</span></button>
+    <button class="nav-btn" data-tab="decks" onclick="switchTab('decks')"><span class="text-lg">🗂</span><span>デッキ</span></button>
+    <button class="nav-btn" data-tab="boxes" onclick="switchTab('boxes')"><span class="text-lg">📦</span><span>BOX</span></button>
+    <button class="nav-btn" data-tab="analytics" onclick="switchTab('analytics')"><span class="text-lg">📊</span><span>分析</span></button>
+  </nav>
+
+  <!-- MODAL: CARD REGISTER / EDIT -->
+  <div id="modal-card-form" class="modal-backdrop">
+    <div class="modal-sheet space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="card-modal-title" class="text-base font-bold text-white">カード登録</h2>
+        <button onclick="closeModal('modal-card-form')" class="text-slate-400 text-xl px-2">×</button>
+      </div>
+
+      <!-- Game Toggle -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="form-game-mtg" onclick="switchCardFormGame('MTG')" class="btn py-2.5 text-sm border border-purple-500 bg-purple-600/30 text-white">MTG</button>
+        <button id="form-game-lorcana" onclick="switchCardFormGame('Lorcana')" class="btn py-2.5 text-sm border border-slate-700 bg-slate-800 text-slate-300">ロルカナ</button>
+      </div>
+      <p id="form-game-lock-note" class="hidden text-[11px] text-amber-300">※編集中は誤消去防止のためゲーム種別を固定しています。</p>
+
+      <!-- API Search -->
+      <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-300">API検索して自動入力</span>
+          <label id="enchanted-only-wrap" class="hidden items-center gap-1.5 text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/40 px-2.5 py-1 rounded-full">
+            <input id="enchanted-only-toggle" type="checkbox" onchange="runApiSearch()" class="accent-amber-500" />
+            <span>✨ Enchantedのみ</span>
+          </label>
+        </div>
+        <div class="flex gap-2">
+          <input id="api-search-query" type="search" placeholder="例: 苦花 / Psychic Frog (Secret Lair可)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white placeholder-slate-500" />
+          <button onclick="runApiSearch()" class="btn bg-indigo-600 text-white px-4 py-2 text-sm shrink-0">検索</button>
+        </div>
+        <p id="api-search-hint" class="text-[11px] text-slate-400">MTGは日本語・英語どちらも可（unique=printsでSecret Lairや絵違いも表示）</p>
+        <div id="api-search-results" class="max-h-60 overflow-y-auto space-y-2"></div>
+      </div>
+
+      <!-- Preview + Inputs -->
+      <div class="flex gap-3 items-start">
+        <img id="form-card-img-preview" src="" alt="" class="w-20 rounded-lg border border-slate-700 bg-slate-800 aspect-[63/88] object-cover shrink-0" />
+        <div class="flex-1 space-y-2">
+          <input id="form-card-name" type="text" placeholder="カード名 *" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          <input id="form-card-set" type="text" placeholder="セット名 / エキスパンション" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[11px] text-slate-400">レアリティ</label>
+          <select id="form-card-rarity" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"></select>
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-400">加工（Finish）</label>
+          <select id="form-card-finish" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+            <option value="通常">通常</option>
+            <option value="Foil">Foil</option>
+            <option value="Etched">Etched</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="text-[11px] text-slate-400">枚数</label>
+          <input id="form-card-qty" type="number" min="1" value="1" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-400">購入単価(円)</label>
+          <input id="form-card-buy" type="number" min="0" value="0" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-400">評価単価(円)</label>
+          <input id="form-card-value" type="number" min="0" value="0" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+        </div>
+      </div>
+
+      <div>
+        <label class="text-[11px] text-slate-400">保管状態</label>
+        <select id="form-card-status" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+          <option value="マグネットローダー">マグネットローダー</option>
+          <option value="PSA鑑定済み">PSA鑑定済み</option>
+          <option value="PSA鑑定待ち">PSA鑑定待ち</option>
+          <option value="ダブルスリーブ">ダブルスリーブ</option>
+          <option value="デッキ内">デッキ内</option>
+          <option value="ファイル">ファイル</option>
+          <option value="未開封">未開封</option>
+        </select>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-[11px] text-slate-400">画像URL（手動指定可）または iPhone写真から登録</label>
+        <input id="form-card-img-url" type="url" placeholder="https://..." oninput="updateImgPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+        <input id="form-card-img-file" type="file" accept="image/*" onchange="handleImageUpload(event)" class="text-xs text-slate-400" />
+      </div>
+
+      <textarea id="form-card-memo" rows="2" placeholder="メモ（状態・鑑定番号・購入店舗など）" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white"></textarea>
+
+      <button onclick="saveCard()" class="btn w-full bg-blue-600 text-white py-3 text-sm">保存する</button>
+    </div>
+  </div>
+
+  <!-- MODAL: CARD DETAIL -->
+  <div id="modal-card-detail" class="modal-backdrop">
+    <div id="card-detail-content" class="modal-sheet space-y-4"></div>
+  </div>
+
+  <!-- MODAL: DECK FORM -->
+  <div id="modal-deck-form" class="modal-backdrop">
+    <div class="modal-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">デッキ作成 / 編集</h2>
+        <button onclick="closeModal('modal-deck-form')" class="text-slate-400 text-xl px-2">×</button>
+      </div>
+      <select id="deck-form-game" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white">
+        <option value="MTG">MTG</option>
+        <option value="Lorcana">ロルカナ</option>
+      </select>
+      <input id="deck-form-name" type="text" placeholder="デッキ名（例: Dimir Faeries）" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white" />
+      <input id="deck-form-format" type="text" placeholder="フォーマット（例: Modern / Legacy / Core）" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white" />
+      <input id="deck-form-colors" type="text" placeholder="色 / インク（例: 青黒 / アンバー・アメジスト）" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white" />
+      <textarea id="deck-form-memo" rows="2" placeholder="メモ" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white"></textarea>
+      <button onclick="saveDeckMeta()" class="btn w-full bg-blue-600 text-white py-3 text-sm">保存する</button>
+    </div>
+  </div>
+
+  <!-- MODAL: DECK DETAIL -->
+  <div id="modal-deck-detail" class="modal-backdrop">
+    <div id="deck-detail-content" class="modal-sheet space-y-4"></div>
+  </div>
+
+  <!-- MODAL: BOX FORM -->
+  <div id="modal-box-form" class="modal-backdrop">
+    <div class="modal-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">BOX・パック記録</h2>
+        <button onclick="closeModal('modal-box-form')" class="text-slate-400 text-xl px-2">×</button>
+      </div>
+      <select id="box-form-game" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white">
+        <option value="MTG">MTG</option>
+        <option value="Lorcana">ロルカナ</option>
+      </select>
+      <input id="box-form-name" type="text" placeholder="商品名・セット名" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white" />
+      <div class="grid grid-cols-2 gap-2">
+        <select id="box-form-status" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white">
+          <option value="開封済み">開封済み</option>
+          <option value="未開封シュリンク付き">未開封シュリンク付き</option>
+        </select>
+        <input id="box-form-date" type="date" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="box-form-price" type="number" min="0" placeholder="購入額(円)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white" />
+        <input id="box-form-qty" type="number" min="1" value="1" placeholder="箱数" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white" />
+      </div>
+      <textarea id="box-form-memo" rows="2" placeholder="当たりカード・メモ" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-white"></textarea>
+      <button onclick="saveBox()" class="btn w-full bg-blue-600 text-white py-3 text-sm">保存する</button>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS / FIREBASE -->
+  <div id="modal-settings" class="modal-backdrop">
+    <div class="modal-sheet space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">設定・Googleログイン・Firestore同期</h2>
+        <button onclick="closeModal('modal-settings')" class="text-slate-400 text-xl px-2">×</button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2.5">
+        <div class="text-xs font-bold text-slate-300">Google（Gmail）アカウント</div>
+        <div id="auth-user-info" class="text-xs text-slate-400">未ログイン（ローカル保存モード）</div>
+        <div class="flex gap-2">
+          <button onclick="loginWithGoogle()" class="btn flex-1 bg-white text-slate-900 py-2.5 text-sm">Googleでログイン</button>
+          <button id="btn-logout" onclick="logoutFirebase()" class="btn hidden bg-slate-800 border border-slate-700 text-slate-200 px-4 py-2.5 text-sm">ログアウト</button>
+        </div>
+        <button id="btn-migrate" onclick="migrateLocalToFirestore()" class="btn hidden w-full bg-emerald-700 text-white py-2 text-xs">ローカルデータをFirestoreへ一括移行</button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+        <label class="text-xs font-bold text-slate-300">USD / JPY 為替レート（参考価格の円換算）</label>
+        <div class="flex gap-2">
+          <input id="setting-rate" type="number" step="0.1" value="155" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          <button onclick="saveRate()" class="btn bg-blue-600 text-white px-4 py-2 text-sm">保存</button>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+        <label class="text-xs font-bold text-slate-300">Firebase Config（JSON形式）</label>
+        <textarea id="setting-firebase-config" rows="6" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-200"></textarea>
+        <button onclick="saveFirebaseConfig()" class="btn w-full bg-indigo-600 text-white py-2.5 text-sm">Firebase設定を保存して接続</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Compat SDK (Optional, non-blocking) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    const RARITIES = {
+      MTG: ["Common","Uncommon","Rare","Mythic","Foil","Etched Foil","Borderless","Extended Art","Showcase","Retro Frame","Masterpiece","Serialized","Surge Foil","Textured Foil","Confetti Foil","Raised Foil","Anime","Mystical Archive","Special Guests","Headliner","Secret Lair","Promo"],
+      Lorcana: ["Common","Uncommon","Rare","Super Rare","Legendary","Enchanted","Foil","Cold Foil","Promo","D23 Expo Promo","Challenge Promo","Iconic"]
+    };
+
+    const STORAGE_KEY = "tcg_vault_data_v3";
+    const CONFIG_KEY = "tcg_vault_firebase_config";
+    const RATE_KEY = "tcg_vault_usd_jpy_rate";
+
+    const DEFAULT_DATA = {
+      cards: [
+        { id: "sample-m1", game: "MTG", name: "超能力蛙 / Psychic Frog", set: "Modern Horizons 3", rarity: "Rare", finish: "通常", qty: 4, buyPrice: 1800, value: 2400, status: "デッキ内", image: "", memo: "サンプルデータ", isSample: true },
+        { id: "sample-m2", game: "MTG", name: "苦花 / Bitterblossom", set: "Morningtide", rarity: "Rare", finish: "Foil", qty: 2, buyPrice: 4200, value: 5000, status: "ダブルスリーブ", image: "", memo: "サンプルデータ", isSample: true },
+        { id: "sample-l1", game: "Lorcana", name: "Elsa - Spirit of Winter", set: "The First Chapter", rarity: "Enchanted", finish: "Foil", qty: 1, buyPrice: 45000, value: 60000, status: "マグネットローダー", image: "", memo: "サンプルデータ", isSample: true }
+      ],
+      decks: [
+        {
+          id: "sample-d1", game: "MTG", name: "Dimir Faeries", format: "Modern", colors: "青黒", memo: "サンプルデッキ", isSample: true,
+          main: [
+            { name: "超能力蛙 / Psychic Frog", set: "MH3", qty: 4, image: "" },
+            { name: "苦花 / Bitterblossom", set: "MOR", qty: 2, image: "" }
+          ],
+          side: [
+            { name: "否定の力 / Force of Negation", set: "MH1", qty: 2, image: "" }
+          ]
+        }
+      ],
+      boxes: [
+        { id: "sample-b1", game: "Lorcana", name: "未知なる彼方へ！ BOOSTER BOX", status: "開封済み", date: "2026-11-15", price: 5280, qty: 2, memo: "サンプル記録", isSample: true }
+      ]
+    };
+
+    let state = { cards: [], decks: [], boxes: [] };
+    let currentTab = "home";
+    let cardGameFilter = "ALL";
+    let deckGameFilter = "ALL";
+    let boxGameFilter = "ALL";
+    let cardViewMode = "grid";
+    let deckDetailViewMode = "grid";
+    let editingCardId = null;
+    let formCardGame = "MTG";
+    let editingDeckId = null;
+    let activeDeckId = null;
+    let usdJpyRate = parseFloat(localStorage.getItem(RATE_KEY) || "155");
+    let chartGame = null;
+    let chartStatus = null;
+
+    // Firebase state
+    let fbApp = null, fbAuth = null, fbDb = null, fbUser = null, unsubs = [];
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[s]));
+    }
+    function formatYen(n) { return "¥" + Math.round(Number(n) || 0).toLocaleString("ja-JP"); }
+    function uid(prefix) { return prefix + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7); }
+    function placeholderImg(name, game) {
+      const bg = game === "MTG" ? "3b0764" : "083344";
+      const fg = game === "MTG" ? "e9d5ff" : "cffafe";
+      const label = encodeURIComponent((name || "CARD").slice(0, 14));
+      return `data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" width="252" height="352"><rect width="100%25" height="100%25" rx="14" fill="%23${bg}"/><text x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" fill="%23${fg}" font-family="sans-serif" font-size="18" font-weight="bold">${label}</text></svg>`;
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.cards = Array.isArray(parsed.cards) ? parsed.cards : [];
+          state.decks = Array.isArray(parsed.decks) ? parsed.decks : [];
+          state.boxes = Array.isArray(parsed.boxes) ? parsed.boxes : [];
+        } else {
+          state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+          saveLocal();
+        }
+      } catch (e) {
+        state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+    }
+
+    function saveLocal() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    // Firestore sync helper
+    async function syncDoc(col, docData) {
+      if (!fbDb || !fbUser) return;
+      try {
+        await fbDb.collection("users").doc(fbUser.uid).collection(col).doc(docData.id).set(docData);
+      } catch (e) { console.warn("Firestore sync error:", e); }
+    }
+    async function deleteDocCloud(col, id) {
+      if (!fbDb || !fbUser) return;
+      try {
+        await fbDb.collection("users").doc(fbUser.uid).collection(col).doc(id).delete();
+      } catch (e) { console.warn("Firestore delete error:", e); }
+    }
+
+    // Navigation
+    function switchTab(tab) {
+      currentTab = tab;
+      ["home","cards","decks","boxes","analytics"].forEach(t => {
+        const el = document.getElementById("tab-" + t);
+        if (el) el.classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      renderCurrentTab();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function renderCurrentTab() {
+      if (currentTab === "home") renderHome();
+      if (currentTab === "cards") renderCardsList();
+      if (currentTab === "decks") renderDecks();
+      if (currentTab === "boxes") renderBoxes();
+      if (currentTab === "analytics") renderAnalytics();
+    }
+
+    // Tab 1: Home
+    function renderHome() {
+      const totalValue = state.cards.reduce((s, c) => s + (Number(c.value) || 0) * (Number(c.qty) || 0), 0);
+      const totalBuy = state.cards.reduce((s, c) => s + (Number(c.buyPrice) || 0) * (Number(c.qty) || 0), 0);
+      const diff = totalValue - totalBuy;
+      const totalQty = state.cards.reduce((s, c) => s + (Number(c.qty) || 0), 0);
+
+      const mtgVal = state.cards.filter(c => c.game === "MTG").reduce((s, c) => s + (Number(c.value)||0)*(Number(c.qty)||0), 0);
+      const mtgQty = state.cards.filter(c => c.game === "MTG").reduce((s, c) => s + (Number(c.qty)||0), 0);
+      const lorVal = state.cards.filter(c => c.game === "Lorcana").reduce((s, c) => s + (Number(c.value)||0)*(Number(c.qty)||0), 0);
+      const lorQty = state.cards.filter(c => c.game === "Lorcana").reduce((s, c) => s + (Number(c.qty)||0), 0);
+
+      const recent = state.cards.slice(-4).reverse();
+
+      document.getElementById("tab-home").innerHTML = `
+        <div class="panel p-4 space-y-3 bg-gradient-to-br from-slate-900 to-[#172036]">
+          <div class="text-xs text-slate-400">シングルカード総評価額</div>
+          <div class="text-3xl font-extrabold text-white tracking-tight">${formatYen(totalValue)}</div>
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800">
+            <div><div class="text-[11px] text-slate-400">購入総額</div><div class="text-sm font-bold text-slate-200">${formatYen(totalBuy)}</div></div>
+            <div><div class="text-[11px] text-slate-400">含み損益</div><div class="text-sm font-bold ${diff>=0?"text-emerald-400":"text-rose-400"}">${diff>=0?"+":""}${formatYen(diff)}</div></div>
+            <div><div class="text-[11px] text-slate-400">総所持枚数</div><div class="text-sm font-bold text-slate-200">${totalQty} 枚</div></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="panel p-3.5 border-purple-500/30">
+            <div class="text-xs font-bold text-purple-300">MTG</div>
+            <div class="text-lg font-extrabold text-white mt-1">${formatYen(mtgVal)}</div>
+            <div class="text-[11px] text-slate-400">${mtgQty} 枚</div>
+          </div>
+          <div class="panel p-3.5 border-cyan-500/30">
+            <div class="text-xs font-bold text-cyan-300">ロルカナ</div>
+            <div class="text-lg font-extrabold text-white mt-1">${formatYen(lorVal)}</div>
+            <div class="text-[11px] text-slate-400">${lorQty} 枚</div>
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-200">最近の登録カード</h3>
+            <button onclick="openCardModal()" class="text-xs font-semibold text-blue-400">＋ 新規登録</button>
+          </div>
+          ${recent.length ? recent.map(c => `
+            <div onclick="openCardDetail('${c.id}')" class="flex items-center gap-3 p-2 rounded-xl bg-slate-900/70 border border-slate-800/80">
+              <img src="${escapeHtml(c.image || placeholderImg(c.name, c.game))}" onerror="this.src='${placeholderImg(c.name, c.game)}'" class="w-10 h-14 object-cover rounded-md shrink-0" />
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-bold text-white truncate">${escapeHtml(c.name)}</div>
+                <div class="text-[11px] text-slate-400 truncate">${c.game} / ${escapeHtml(c.rarity)} (${escapeHtml(c.finish)}) ×${c.qty}</div>
+              </div>
+              <div class="text-xs font-bold text-slate-200 shrink-0">${formatYen(c.value * c.qty)}</div>
+            </div>
+          `).join("") : `<div class="text-xs text-slate-400 py-2">まだカードが登録されていません。</div>`}
+        </div>
+      `;
+    }
+
+    // Tab 2: Cards
+    function setCardGameFilter(g) {
+      cardGameFilter = g;
+      document.querySelectorAll("[data-card-game]").forEach(b => {
+        b.classList.remove("active","active-mtg","active-lorcana");
+        if (b.dataset.cardGame === g) {
+          b.classList.add(g==="MTG"?"active-mtg":g==="Lorcana"?"active-lorcana":"active");
+        }
+      });
+      renderCardsList();
+    }
+
+    function toggleCardViewMode() {
+      cardViewMode = cardViewMode === "grid" ? "list" : "grid";
+      document.getElementById("card-view-toggle").textContent = cardViewMode === "grid" ? "リスト表示へ" : "グリッド表示へ";
+      renderCardsList();
+    }
+
+    function renderCardsList() {
+      const q = (document.getElementById("card-search-input")?.value || "").trim().toLowerCase();
+      const st = document.getElementById("card-status-filter")?.value || "ALL";
+
+      const list = state.cards.filter(c => {
+        if (cardGameFilter !== "ALL" && c.game !== cardGameFilter) return false;
+        if (st !== "ALL" && c.status !== st) return false;
+        if (q) {
+          const hay = `${c.name} ${c.set} ${c.rarity} ${c.memo}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById("cards-list-container");
+      if (!list.length) {
+        container.innerHTML = `<div class="panel p-6 text-center text-sm text-slate-400">該当するカードがありません。</div>`;
+        return;
+      }
+
+      if (cardViewMode === "grid") {
+        container.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">` + list.map(c => {
+          const isEnch = String(c.rarity || "").toLowerCase().includes("enchanted");
+          return `
+            <div onclick="openCardDetail('${c.id}')" class="panel p-2 space-y-1.5 ${isEnch ? "enchanted-ring" : ""}">
+              <div class="relative">
+                <img src="${escapeHtml(c.image || placeholderImg(c.name, c.game))}" onerror="this.src='${placeholderImg(c.name, c.game)}'" class="card-thumb" />
+                <span class="absolute top-1.5 right-1.5 bg-black/80 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">×${c.qty}</span>
+                ${isEnch ? `<span class="absolute top-1.5 left-1.5 bg-amber-500 text-slate-950 text-[10px] font-extrabold px-1.5 py-0.5 rounded">✨ Enchanted</span>` : ""}
+              </div>
+              <div class="text-xs font-bold text-white truncate">${escapeHtml(c.name)}</div>
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span class="truncate">${escapeHtml(c.rarity)}</span>
+                <span class="font-bold text-slate-200">${formatYen(c.value)}</span>
+              </div>
+            </div>`;
+        }).join("") + `</div>`;
+      } else {
+        container.innerHTML = `<div class="space-y-2">` + list.map(c => `
+          <div onclick="openCardDetail('${c.id}')" class="panel p-2.5 flex items-center gap-3">
+            <img src="${escapeHtml(c.image || placeholderImg(c.name, c.game))}" onerror="this.src='${placeholderImg(c.name, c.game)}'" class="w-11 h-16 object-cover rounded-lg shrink-0" />
+            <div class="flex-1 min-w-0">
+              <div class="text-sm font-bold text-white truncate">${escapeHtml(c.name)}</div>
+              <div class="text-[11px] text-slate-400 truncate">${c.game} ・ ${escapeHtml(c.set || "-")} ・ ${escapeHtml(c.rarity)}</div>
+              <div class="text-[11px] text-slate-300">${escapeHtml(c.status)} / ${escapeHtml(c.finish)}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-bold text-white">×${c.qty}</div>
+              <div class="text-xs text-slate-300">${formatYen(c.value)}</div>
+            </div>
+          </div>`).join("") + `</div>`;
+      }
+    }
+
+    // Card Form Modal
+    function openCardModal(editId = null) {
+      editingCardId = editId;
+      document.getElementById("api-search-results").innerHTML = "";
+      document.getElementById("api-search-query").value = "";
+      document.getElementById("form-card-img-file").value = "";
+
+      if (editId) {
+        const c = state.cards.find(x => x.id === editId);
+        if (!c) return;
+        document.getElementById("card-modal-title").textContent = "カード編集";
+        document.getElementById("form-game-lock-note").classList.remove("hidden");
+        setFormGameUI(c.game);
+        document.getElementById("form-card-name").value = c.name || "";
+        document.getElementById("form-card-set").value = c.set || "";
+        document.getElementById("form-card-rarity").value = c.rarity || RARITIES[c.game][0];
+        document.getElementById("form-card-finish").value = c.finish || "通常";
+        document.getElementById("form-card-qty").value = c.qty || 1;
+        document.getElementById("form-card-buy").value = c.buyPrice || 0;
+        document.getElementById("form-card-value").value = c.value || 0;
+        document.getElementById("form-card-status").value = c.status || "マグネットローダー";
+        document.getElementById("form-card-img-url").value = c.image || "";
+        document.getElementById("form-card-memo").value = c.memo || "";
+      } else {
+        document.getElementById("card-modal-title").textContent = "カード登録";
+        document.getElementById("form-game-lock-note").classList.add("hidden");
+        setFormGameUI(formCardGame);
+        resetCardFormFields();
+      }
+      updateImgPreview();
+      openModal("modal-card-form");
+    }
+
+    function switchCardFormGame(g) {
+      if (editingCardId) return; // 編集中はロック
+      if (formCardGame === g) return;
+      formCardGame = g;
+      setFormGameUI(g);
+      resetCardFormFields();
+      updateImgPreview();
+    }
+
+    function setFormGameUI(g) {
+      formCardGame = g;
+      const mtgBtn = document.getElementById("form-game-mtg");
+      const lorBtn = document.getElementById("form-game-lorcana");
+      mtgBtn.className = "btn py-2.5 text-sm border " + (g==="MTG" ? "border-purple-500 bg-purple-600/30 text-white" : "border-slate-700 bg-slate-800 text-slate-300");
+      lorBtn.className = "btn py-2.5 text-sm border " + (g==="Lorcana" ? "border-cyan-500 bg-cyan-600/30 text-white" : "border-slate-700 bg-slate-800 text-slate-300");
+
+      const sel = document.getElementById("form-card-rarity");
+      sel.innerHTML = RARITIES[g].map(r => `<option value="${r}">${r}</option>`).join("");
+
+      const enchWrap = document.getElementById("enchanted-only-wrap");
+      const hint = document.getElementById("api-search-hint");
+      const inp = document.getElementById("api-search-query");
+      if (g === "Lorcana") {
+        enchWrap.classList.remove("hidden");
+        enchWrap.classList.add("inline-flex");
+        hint.textContent = "ロルカナは英語名で検索してください（例: Elsa / Mickey）。Enchantedのみ切替可。";
+        inp.placeholder = "例: Elsa / Stitch";
+      } else {
+        enchWrap.classList.add("hidden");
+        enchWrap.classList.remove("inline-flex");
+        hint.textContent = "MTGは日本語・英語どちらも可（unique=printsでSecret Lairや絵違いも表示）";
+        inp.placeholder = "例: 苦花 / Psychic Frog";
+      }
+    }
+
+    function resetCardFormFields() {
+      document.getElementById("api-search-query").value = "";
+      document.getElementById("api-search-results").innerHTML = "";
+      document.getElementById("form-card-name").value = "";
+      document.getElementById("form-card-set").value = "";
+      document.getElementById("form-card-rarity").value = RARITIES[formCardGame][0];
+      document.getElementById("form-card-finish").value = "通常";
+      document.getElementById("form-card-qty").value = 1;
+      document.getElementById("form-card-buy").value = 0;
+      document.getElementById("form-card-value").value = 0;
+      document.getElementById("form-card-status").value = "ダブルスリーブ";
+      document.getElementById("form-card-img-url").value = "";
+      document.getElementById("form-card-memo").value = "";
+    }
+
+    function updateImgPreview() {
+      const url = document.getElementById("form-card-img-url").value.trim();
+      const name = document.getElementById("form-card-name").value.trim();
+      const img = document.getElementById("form-card-img-preview");
+      img.src = url || placeholderImg(name, formCardGame);
+      img.onerror = () => { img.src = placeholderImg(name, formCardGame); };
+    }
+
+    function handleImageUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const image = new Image();
+        image.onload = () => {
+          const maxW = 400;
+          const scale = Math.min(1, maxW / image.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(image.width * scale);
+          canvas.height = Math.round(image.height * scale);
+          canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          document.getElementById("form-card-img-url").value = dataUrl;
+          updateImgPreview();
+        };
+        image.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // API Search (MTG Scryfall / Lorcana Lorcast)
+    let lastApiResults = [];
+    async function runApiSearch() {
+      const q = document.getElementById("api-search-query").value.trim();
+      const resBox = document.getElementById("api-search-results");
+      if (!q) return;
+      resBox.innerHTML = `<div class="text-xs text-slate-400 py-2">検索中...</div>`;
+      lastApiResults = [];
+
+      try {
+        if (formCardGame === "MTG") {
+          let url = `https://api.scryfall.com/cards/search?unique=prints&q=${encodeURIComponent("lang:ja " + q)}`;
+          let r = await fetch(url);
+          if (!r.ok) {
+            url = `https://api.scryfall.com/cards/search?unique=prints&q=${encodeURIComponent(q)}`;
+            r = await fetch(url);
+          }
+          if (!r.ok) throw new Error("該当なし");
+          const data = await r.json();
+          lastApiResults = (data.data || []).slice(0, 25).map(c => {
+            const img = c.image_uris?.normal || c.card_faces?.[0]?.image_uris?.normal || "";
+            const usd = parseFloat(c.prices?.usd || c.prices?.usd_foil || c.prices?.usd_etched || "0");
+            const finishes = c.finishes || [];
+            let rarity = (c.rarity || "Rare");
+            rarity = rarity.charAt(0).toUpperCase() + rarity.slice(1);
+            if (c.set === "sld") rarity = "Secret Lair";
+            else if (c.border_color === "borderless") rarity = "Borderless";
+            else if ((c.frame_effects || []).includes("extendedart")) rarity = "Extended Art";
+            else if ((c.frame_effects || []).includes("showcase")) rarity = "Showcase";
+            else if ((c.promo_types || []).includes("serialized")) rarity = "Serialized";
+            else if ((c.promo_types || []).includes("surgefoil")) rarity = "Surge Foil";
+            else if ((c.promo_types || []).includes("textured")) rarity = "Textured Foil";
+            else if ((c.promo_types || []).includes("confettifoil")) rarity = "Confetti Foil";
+            else if ((c.promo_types || []).includes("raisedfoil")) rarity = "Raised Foil";
+            return {
+              name: c.printed_name ? `${c.printed_name} / ${c.name}` : c.name,
+              set: c.set_name || c.set?.toUpperCase() || "",
+              rarity,
+              finish: finishes.includes("etched") && !finishes.includes("nonfoil") ? "Etched" : (finishes.includes("foil") && !finishes.includes("nonfoil") ? "Foil" : "通常"),
+              value: usd > 0 ? Math.round(usd * usdJpyRate) : 0,
+              image: img,
+              isEnchanted: false
+            };
+          });
+        } else {
+          const onlyEnch = document.getElementById("enchanted-only-toggle").checked;
+          let cards = [];
+          if (onlyEnch) {
+            const r1 = await fetch(`https://api.lorcast.com/v0/cards/search?q=${encodeURIComponent(q + " rarity:enchanted")}`);
+            if (r1.ok) {
+              const d1 = await r1.json();
+              cards = d1.results || d1.data || (Array.isArray(d1) ? d1 : []);
+            }
+          }
+          if (!cards.length) {
+            const r2 = await fetch(`https://api.lorcast.com/v0/cards/search?q=${encodeURIComponent(q)}`);
+            if (!r2.ok) throw new Error("該当なし");
+            const d2 = await r2.json();
+            cards = d2.results || d2.data || (Array.isArray(d2) ? d2 : []);
+          }
+          let mapped = cards.map(c => {
+            const rawRarity = String(c.rarity || "");
+            const isEnch = rawRarity.toLowerCase().includes("enchanted");
+            let rarity = isEnch ? "Enchanted" : rawRarity.replace(/_/g, " ");
+            if (rarity) rarity = rarity.charAt(0).toUpperCase() + rarity.slice(1);
+            const img = c.image_uris?.digital?.normal || c.image_uris?.digital?.large || c.image_uris?.normal || c.image_url || "";
+            const usd = parseFloat(c.prices?.usd_foil || c.prices?.usd || "0");
+            const fullName = c.version ? `${c.name} - ${c.version}` : c.name;
+            return {
+              name: fullName,
+              set: c.set?.name || "",
+              rarity: rarity || "Common",
+              finish: isEnch ? "Foil" : "通常",
+              value: usd > 0 ? Math.round(usd * usdJpyRate) : 0,
+              image: img,
+              isEnchanted: isEnch
+            };
+          });
+          if (onlyEnch) {
+            mapped = mapped.filter(x => x.isEnchanted);
+          } else {
+            mapped.sort((a, b) => (b.isEnchanted ? 1 : 0) - (a.isEnchanted ? 1 : 0));
+          }
+          lastApiResults = mapped.slice(0, 25);
+        }
+
+        if (!lastApiResults.length) {
+          resBox.innerHTML = `<div class="text-xs text-amber-300 py-2">候補が見つかりませんでした。ロルカナの「Enchantedのみ」をOFFにするか、英語名・手動入力をお試しください。</div>`;
+          return;
+        }
+        resBox.innerHTML = lastApiResults.map((c, idx) => `
+          <div onclick="selectApiCard(${idx})" class="flex items-center gap-2.5 p-2 rounded-xl border border-slate-700 bg-slate-950 cursor-pointer ${c.isEnchanted ? "enchanted-ring" : ""}">
+            <img src="${escapeHtml(c.image || placeholderImg(c.name, formCardGame))}" onerror="this.src='${placeholderImg(c.name, formCardGame)}'" class="w-12 h-16 object-cover rounded-lg shrink-0" />
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-bold text-white truncate">${escapeHtml(c.name)}</div>
+              <div class="text-[11px] text-slate-400 truncate">${escapeHtml(c.set)}</div>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                ${c.isEnchanted ? `<span class="text-[10px] font-bold bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded">✨ Enchanted</span>` : `<span class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded">${escapeHtml(c.rarity)}</span>`}
+                ${c.value ? `<span class="text-[10px] text-emerald-400">参考 ${formatYen(c.value)}</span>` : ""}
+              </div>
+            </div>
+          </div>
+        `).join("");
+      } catch (e) {
+        resBox.innerHTML = `<div class="text-xs text-rose-300 py-2">検索結果を取得できませんでした。英語名でお試しいただくか、下に手入力してください。</div>`;
+      }
+    }
+
+    function selectApiCard(idx) {
+      const c = lastApiResults[idx];
+      if (!c) return;
+      document.getElementById("form-card-name").value = c.name;
+      document.getElementById("form-card-set").value = c.set;
+      const sel = document.getElementById("form-card-rarity");
+      if (!Array.from(sel.options).some(o => o.value === c.rarity)) {
+        const opt = document.createElement("option");
+        opt.value = c.rarity; opt.textContent = c.rarity;
+        sel.appendChild(opt);
+      }
+      sel.value = c.rarity;
+      document.getElementById("form-card-finish").value = c.finish || "通常";
+      if (c.value > 0) document.getElementById("form-card-value").value = c.value;
+      document.getElementById("form-card-img-url").value = c.image || "";
+      updateImgPreview();
+    }
+
+    function saveCard() {
+      const name = document.getElementById("form-card-name").value.trim();
+      if (!name) { alert("カード名を入力してください"); return; }
+      const item = {
+        id: editingCardId || uid("card"),
+        game: formCardGame,
+        name,
+        set: document.getElementById("form-card-set").value.trim(),
+        rarity: document.getElementById("form-card-rarity").value,
+        finish: document.getElementById("form-card-finish").value,
+        qty: Math.max(1, parseInt(document.getElementById("form-card-qty").value || "1", 10)),
+        buyPrice: Math.max(0, parseInt(document.getElementById("form-card-buy").value || "0", 10)),
+        value: Math.max(0, parseInt(document.getElementById("form-card-value").value || "0", 10)),
+        status: document.getElementById("form-card-status").value,
+        image: document.getElementById("form-card-img-url").value.trim(),
+        memo: document.getElementById("form-card-memo").value.trim(),
+        isSample: false
+      };
+      if (editingCardId) {
+        const i = state.cards.findIndex(x => x.id === editingCardId);
+        if (i >= 0) state.cards[i] = item;
+      } else {
+        state.cards.push(item);
+      }
+      saveLocal();
+      syncDoc("cards", item);
+      closeModal("modal-card-form");
+      renderCurrentTab();
+    }
+
+    // Card Detail Modal
+    function openCardDetail(id) {
+      const c = state.cards.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById("card-detail-content").innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full ${c.game==="MTG"?"bg-purple-600/30 text-purple-200":"bg-cyan-600/30 text-cyan-200"}">${c.game}</span>
+          <button onclick="closeModal('modal-card-detail')" class="text-slate-400 text-xl px-2">×</button>
+        </div>
+        <div class="flex justify-center">
+          <img src="${escapeHtml(c.image || placeholderImg(c.name, c.game))}" onerror="this.src='${placeholderImg(c.name, c.game)}'" class="w-48 rounded-2xl border border-slate-700" />
+        </div>
+        <div class="text-center space-y-1">
+          <div class="text-lg font-extrabold text-white">${escapeHtml(c.name)}</div>
+          <div class="text-xs text-slate-400">${escapeHtml(c.set || "-")} / ${escapeHtml(c.rarity)} (${escapeHtml(c.finish)})</div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 panel p-3 text-center">
+          <div><div class="text-[11px] text-slate-400">購入単価</div><div class="text-sm font-bold">${formatYen(c.buyPrice)}</div></div>
+          <div><div class="text-[11px] text-slate-400">評価単価</div><div class="text-sm font-bold text-emerald-400">${formatYen(c.value)}</div></div>
+          <div><div class="text-[11px] text-slate-400">保管状態</div><div class="text-xs font-bold">${escapeHtml(c.status)}</div></div>
+        </div>
+        ${c.memo ? `<div class="text-xs text-slate-300 bg-slate-900 p-3 rounded-xl border border-slate-800">${escapeHtml(c.memo)}</div>` : ""}
+        <div class="flex items-center justify-center gap-4">
+          <button onclick="adjustCardQty('${c.id}', -1)" class="btn w-12 h-11 bg-slate-800 border border-slate-700 text-xl">−</button>
+          <div class="text-xl font-extrabold w-14 text-center">${c.qty}</div>
+          <button onclick="adjustCardQty('${c.id}', 1)" class="btn w-12 h-11 bg-slate-800 border border-slate-700 text-xl">＋</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button onclick="closeModal('modal-card-detail'); openCardModal('${c.id}')" class="btn bg-blue-600 text-white py-2.5 text-sm">編集</button>
+          <button onclick="deleteCard('${c.id}')" class="btn bg-rose-900/70 border border-rose-700 text-rose-200 py-2.5 text-sm">削除</button>
+        </div>
+      `;
+      openModal("modal-card-detail");
+    }
+
+    function adjustCardQty(id, delta) {
+      const c = state.cards.find(x => x.id === id);
+      if (!c) return;
+      c.qty = Math.max(0, (Number(c.qty) || 0) + delta);
+      saveLocal();
+      syncDoc("cards", c);
+      openCardDetail(id);
+      renderCurrentTab();
+    }
+
+    function deleteCard(id) {
+      if (!confirm("このカードを削除しますか？")) return;
+      state.cards = state.cards.filter(x => x.id !== id);
+      saveLocal();
+      deleteDocCloud("cards", id);
+      closeModal("modal-card-detail");
+      renderCurrentTab();
+    }
+
+    // Tab 3: Decks
+    function setDeckGameFilter(g) {
+      deckGameFilter = g;
+      document.querySelectorAll("[data-deck-game]").forEach(b => {
+        b.classList.remove("active","active-mtg","active-lorcana");
+        if (b.dataset.deckGame === g) b.classList.add(g==="MTG"?"active-mtg":g==="Lorcana"?"active-lorcana":"active");
+      });
+      renderDecks();
+    }
+
+    function renderDecks() {
+      const list = state.decks.filter(d => deckGameFilter === "ALL" || d.game === deckGameFilter);
+      const box = document.getElementById("decks-list-container");
+      if (!list.length) {
+        box.innerHTML = `<div class="panel p-6 text-center text-sm text-slate-400">デッキがまだありません。</div>`;
+        return;
+      }
+      box.innerHTML = list.map(d => {
+        const mainCnt = (d.main || []).reduce((s, x) => s + (Number(x.qty) || 0), 0);
+        const sideCnt = (d.side || []).reduce((s, x) => s + (Number(x.qty) || 0), 0);
+        return `
+          <div onclick="openDeckDetail('${d.id}')" class="panel p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${d.game==="MTG"?"bg-purple-600/30 text-purple-200":"bg-cyan-600/30 text-cyan-200"}">${d.game}</span>
+                <span class="text-sm font-bold text-white truncate">${escapeHtml(d.name)}</span>
+              </div>
+              <div class="text-xs text-slate-400 mt-1">${escapeHtml(d.format || "-")} ・ ${escapeHtml(d.colors || "-")}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-sm font-bold text-white">${mainCnt} 枚</div>
+              ${d.game==="MTG" ? `<div class="text-[11px] text-slate-400">SB: ${sideCnt}</div>` : ""}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function openDeckFormModal(editId = null) {
+      editingDeckId = editId;
+      if (editId) {
+        const d = state.decks.find(x => x.id === editId);
+        if (!d) return;
+        document.getElementById("deck-form-game").value = d.game;
+        document.getElementById("deck-form-name").value = d.name || "";
+        document.getElementById("deck-form-format").value = d.format || "";
+        document.getElementById("deck-form-colors").value = d.colors || "";
+        document.getElementById("deck-form-memo").value = d.memo || "";
+      } else {
+        document.getElementById("deck-form-game").value = deckGameFilter === "Lorcana" ? "Lorcana" : "MTG";
+        document.getElementById("deck-form-name").value = "";
+        document.getElementById("deck-form-format").value = "";
+        document.getElementById("deck-form-colors").value = "";
+        document.getElementById("deck-form-memo").value = "";
+      }
+      openModal("modal-deck-form");
+    }
+
+    function saveDeckMeta() {
+      const name = document.getElementById("deck-form-name").value.trim();
+      if (!name) { alert("デッキ名を入力してください"); return; }
+      if (editingDeckId) {
+        const d = state.decks.find(x => x.id === editingDeckId);
+        if (d) {
+          d.game = document.getElementById("deck-form-game").value;
+          d.name = name;
+          d.format = document.getElementById("deck-form-format").value.trim();
+          d.colors = document.getElementById("deck-form-colors").value.trim();
+          d.memo = document.getElementById("deck-form-memo").value.trim();
+          syncDoc("decks", d);
+        }
+      } else {
+        const d = {
+          id: uid("deck"),
+          game: document.getElementById("deck-form-game").value,
+          name,
+          format: document.getElementById("deck-form-format").value.trim(),
+          colors: document.getElementById("deck-form-colors").value.trim(),
+          memo: document.getElementById("deck-form-memo").value.trim(),
+          main: [],
+          side: [],
+          isSample: false
+        };
+        state.decks.push(d);
+        syncDoc("decks", d);
+      }
+      saveLocal();
+      closeModal("modal-deck-form");
+      renderDecks();
+    }
+
+    function toggleDeckDetailView() {
+      deckDetailViewMode = deckDetailViewMode === "grid" ? "list" : "grid";
+      openDeckDetail(activeDeckId);
+    }
+
+    function openDeckDetail(id) {
+      activeDeckId = id;
+      const d = state.decks.find(x => x.id === id);
+      if (!d) return;
+      d.main = d.main || [];
+      d.side = d.side || [];
+      const mainCnt = d.main.reduce((s, x) => s + (Number(x.qty) || 0), 0);
+      const sideCnt = d.side.reduce((s, x) => s + (Number(x.qty) || 0), 0);
+
+      const renderBoard = (arr, boardName) => {
+        if (!arr.length) return `<div class="text-xs text-slate-500 py-2">まだカードが追加されていません。</div>`;
+        if (deckDetailViewMode === "grid") {
+          return `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">` + arr.map((item, idx) => `
+            <div class="panel p-1.5 space-y-1">
+              <div class="relative">
+                <img src="${escapeHtml(item.image || placeholderImg(item.name, d.game))}" onerror="this.src='${placeholderImg(item.name, d.game)}'" class="card-thumb" />
+                <span class="absolute top-1 right-1 bg-black/80 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">×${item.qty}</span>
+              </div>
+              <div class="text-[11px] font-bold text-white truncate">${escapeHtml(item.name)}</div>
+              <div class="flex items-center justify-between gap-1">
+                <button onclick="chgDeckCardQty('${boardName}',${idx},-1)" class="btn flex-1 bg-slate-800 py-1 text-xs">−</button>
+                <button onclick="chgDeckCardQty('${boardName}',${idx},1)" class="btn flex-1 bg-slate-800 py-1 text-xs">＋</button>
+                <button onclick="delDeckCard('${boardName}',${idx})" class="btn bg-rose-950/70 text-rose-300 px-2 py-1 text-xs">×</button>
+              </div>
+            </div>`).join("") + `</div>`;
+        }
+        return `<div class="space-y-1.5">` + arr.map((item, idx) => `
+          <div class="flex items-center gap-2 p-2 rounded-xl bg-slate-900 border border-slate-800">
+            <img src="${escapeHtml(item.image || placeholderImg(item.name, d.game))}" onerror="this.src='${placeholderImg(item.name, d.game)}'" class="w-8 h-11 object-cover rounded shrink-0" />
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-bold text-white truncate">${escapeHtml(item.name)}</div>
+              <div class="text-[10px] text-slate-400 truncate">${escapeHtml(item.set || "")}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="chgDeckCardQty('${boardName}',${idx},-1)" class="btn w-7 h-7 bg-slate-800 text-xs">−</button>
+              <span class="w-5 text-center text-xs font-bold">${item.qty}</span>
+              <button onclick="chgDeckCardQty('${boardName}',${idx},1)" class="btn w-7 h-7 bg-slate-800 text-xs">＋</button>
+              <button onclick="delDeckCard('${boardName}',${idx})" class="btn w-7 h-7 bg-rose-950/70 text-rose-300 text-xs">×</button>
+            </div>
+          </div>`).join("") + `</div>`;
+      };
+
+      const ownedCards = state.cards.filter(c => c.game === d.game);
+      document.getElementById("deck-detail-content").innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-base font-extrabold text-white truncate">${escapeHtml(d.name)}</div>
+            <div class="text-[11px] text-slate-400">${d.game} ・ ${escapeHtml(d.format || "-")} ・ ${escapeHtml(d.colors || "-")}</div>
+          </div>
+          <button onclick="closeModal('modal-deck-detail')" class="text-slate-400 text-xl px-2">×</button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="toggleDeckDetailView()" class="pill">${deckDetailViewMode === "grid" ? "リスト表示へ" : "画像グリッドへ"}</button>
+          <div class="flex gap-2">
+            <button onclick="openDeckFormModal('${d.id}')" class="pill">情報編集</button>
+            <button onclick="deleteDeck('${d.id}')" class="pill text-rose-300 border-rose-800/70">削除</button>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+          <div class="text-xs font-bold text-slate-300">所持カードから追加</div>
+          <div class="flex gap-2">
+            <select id="deck-add-owned-select" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+              ${ownedCards.length ? ownedCards.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("") : `<option value="">所持カードがありません</option>`}
+            </select>
+            ${d.game==="MTG" ? `<select id="deck-add-board" class="bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white"><option value="main">メイン</option><option value="side">サイド</option></select>` : ""}
+            <button onclick="addOwnedToDeck()" class="btn bg-blue-600 text-white px-3 py-2 text-xs shrink-0">追加</button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-slate-200">メインボード (${mainCnt} 枚)</div>
+          ${renderBoard(d.main, "main")}
+        </div>
+
+        ${d.game === "MTG" ? `
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-slate-200">サイドボード (${sideCnt} 枚)</div>
+          ${renderBoard(d.side, "side")}
+        </div>` : ""}
+      `;
+      openModal("modal-deck-detail");
+    }
+
+    function addOwnedToDeck() {
+      const d = state.decks.find(x => x.id === activeDeckId);
+      const cid = document.getElementById("deck-add-owned-select")?.value;
+      if (!d || !cid) return;
+      const c = state.cards.find(x => x.id === cid);
+      if (!c) return;
+      const board = d.game === "MTG" ? (document.getElementById("deck-add-board")?.value || "main") : "main";
+      d[board] = d[board] || [];
+      const existing = d[board].find(x => x.name === c.name);
+      if (existing) existing.qty += 1;
+      else d[board].push({ name: c.name, set: c.set, qty: 1, image: c.image });
+      saveLocal();
+      syncDoc("decks", d);
+      openDeckDetail(d.id);
+      renderDecks();
+    }
+
+    function chgDeckCardQty(board, idx, delta) {
+      const d = state.decks.find(x => x.id === activeDeckId);
+      if (!d || !d[board]?.[idx]) return;
+      d[board][idx].qty += delta;
+      if (d[board][idx].qty <= 0) d[board].splice(idx, 1);
+      saveLocal();
+      syncDoc("decks", d);
+      openDeckDetail(d.id);
+      renderDecks();
+    }
+
+    function delDeckCard(board, idx) {
+      const d = state.decks.find(x => x.id === activeDeckId);
+      if (!d || !d[board]?.[idx]) return;
+      d[board].splice(idx, 1);
+      saveLocal();
+      syncDoc("decks", d);
+      openDeckDetail(d.id);
+      renderDecks();
+    }
+
+    function deleteDeck(id) {
+      if (!confirm("このデッキを削除しますか？")) return;
+      state.decks = state.decks.filter(x => x.id !== id);
+      saveLocal();
+      deleteDocCloud("decks", id);
+      closeModal("modal-deck-detail");
+      renderDecks();
+    }
+
+    // Tab 4: Boxes
+    function setBoxGameFilter(g) {
+      boxGameFilter = g;
+      document.querySelectorAll("[data-box-game]").forEach(b => {
+        b.classList.remove("active","active-mtg","active-lorcana");
+        if (b.dataset.boxGame === g) b.classList.add(g==="MTG"?"active-mtg":g==="Lorcana"?"active-lorcana":"active");
+      });
+      renderBoxes();
+    }
+
+    function renderBoxes() {
+      const list = state.boxes.filter(b => boxGameFilter === "ALL" || b.game === boxGameFilter);
+      const total = list.reduce((s, b) => s + (Number(b.price)||0) * (Number(b.qty)||1), 0);
+      const qty = list.reduce((s, b) => s + (Number(b.qty)||1), 0);
+      document.getElementById("boxes-summary").innerHTML = `
+        <div><div class="text-[11px] text-slate-400">表示対象のBOX投資合計</div><div class="text-lg font-extrabold text-white">${formatYen(total)}</div></div>
+        <div class="text-sm font-bold text-slate-300">${qty} 箱</div>
+      `;
+      const container = document.getElementById("boxes-list-container");
+      if (!list.length) {
+        container.innerHTML = `<div class="panel p-6 text-center text-sm text-slate-400">BOX記録がまだありません。</div>`;
+        return;
+      }
+      container.innerHTML = list.map(b => `
+        <div class="panel p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${b.game==="MTG"?"bg-purple-600/30 text-purple-200":"bg-cyan-600/30 text-cyan-200"}">${b.game}</span>
+              <span class="text-sm font-bold text-white truncate">${escapeHtml(b.name)}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-1">${escapeHtml(b.date || "-")} ・ ${escapeHtml(b.status)} ×${b.qty}</div>
+            ${b.memo ? `<div class="text-[11px] text-slate-300 mt-0.5">${escapeHtml(b.memo)}</div>` : ""}
+          </div>
+          <div class="text-right shrink-0 space-y-1">
+            <div class="text-sm font-bold text-white">${formatYen((b.price||0)*(b.qty||1))}</div>
+            <button onclick="deleteBox('${b.id}')" class="text-[11px] text-rose-400">削除</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openBoxModal() {
+      document.getElementById("box-form-game").value = boxGameFilter === "Lorcana" ? "Lorcana" : "MTG";
+      document.getElementById("box-form-name").value = "";
+      document.getElementById("box-form-date").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("box-form-price").value = "";
+      document.getElementById("box-form-qty").value = 1;
+      document.getElementById("box-form-memo").value = "";
+      openModal("modal-box-form");
+    }
+
+    function saveBox() {
+      const name = document.getElementById("box-form-name").value.trim();
+      if (!name) { alert("商品名を入力してください"); return; }
+      const b = {
+        id: uid("box"),
+        game: document.getElementById("box-form-game").value,
+        name,
+        status: document.getElementById("box-form-status").value,
+        date: document.getElementById("box-form-date").value,
+        price: Math.max(0, parseInt(document.getElementById("box-form-price").value || "0", 10)),
+        qty: Math.max(1, parseInt(document.getElementById("box-form-qty").value || "1", 10)),
+        memo: document.getElementById("box-form-memo").value.trim(),
+        isSample: false
+      };
+      state.boxes.push(b);
+      saveLocal();
+      syncDoc("boxes", b);
+      closeModal("modal-box-form");
+      renderBoxes();
+    }
+
+    function deleteBox(id) {
+      if (!confirm("このBOX記録を削除しますか？")) return;
+      state.boxes = state.boxes.filter(x => x.id !== id);
+      saveLocal();
+      deleteDocCloud("boxes", id);
+      renderBoxes();
+    }
+
+    // Tab 5: Analytics
+    function renderAnalytics() {
+      if (typeof Chart === "undefined") return;
+      const mtgVal = state.cards.filter(c => c.game==="MTG").reduce((s,c)=>s+(Number(c.value)||0)*(Number(c.qty)||0),0);
+      const mtgBuy = state.cards.filter(c => c.game==="MTG").reduce((s,c)=>s+(Number(c.buyPrice)||0)*(Number(c.qty)||0),0);
+      const lorVal = state.cards.filter(c => c.game==="Lorcana").reduce((s,c)=>s+(Number(c.value)||0)*(Number(c.qty)||0),0);
+      const lorBuy = state.cards.filter(c => c.game==="Lorcana").reduce((s,c)=>s+(Number(c.buyPrice)||0)*(Number(c.qty)||0),0);
+
+      if (chartGame) chartGame.destroy();
+      chartGame = new Chart(document.getElementById("chart-game"), {
+        type: "bar",
+        data: {
+          labels: ["MTG", "ロルカナ"],
+          datasets: [
+            { label: "評価額", data: [mtgVal, lorVal], backgroundColor: "#3b82f6", borderRadius: 6 },
+            { label: "購入額", data: [mtgBuy, lorBuy], backgroundColor: "#475569", borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#cbd5e1" } } }, scales: { x: { ticks: { color: "#cbd5e1" } }, y: { ticks: { color: "#94a3b8" } } } }
+      });
+
+      const statusMap = {};
+      state.cards.forEach(c => { statusMap[c.status] = (statusMap[c.status] || 0) + (Number(c.qty) || 0); });
+      if (chartStatus) chartStatus.destroy();
+      chartStatus = new Chart(document.getElementById("chart-status"), {
+        type: "doughnut",
+        data: {
+          labels: Object.keys(statusMap),
+          datasets: [{ data: Object.values(statusMap), backgroundColor: ["#a855f7","#06b6d4","#f59e0b","#3b82f6","#10b981","#64748b","#f43f5e"] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#cbd5e1", boxWidth: 12 } } } }
+      });
+    }
+
+    // Export / Import / Sample Delete
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `tcg_vault_backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.cards && parsed.decks && parsed.boxes) {
+            state = parsed;
+            saveLocal();
+            renderCurrentTab();
+            alert("バックアップを読み込みました！");
+          }
+        } catch (err) { alert("JSONの読み込みに失敗しました。"); }
+      };
+      r.readAsText(file);
+    }
+
+    function deleteSampleData() {
+      if (!confirm("サンプルデータを一括削除しますか？")) return;
+      state.cards = state.cards.filter(x => !x.isSample);
+      state.decks = state.decks.filter(x => !x.isSample);
+      state.boxes = state.boxes.filter(x => !x.isSample);
+      saveLocal();
+      renderCurrentTab();
+    }
+
+    // Settings / Firebase Auth & Firestore
+    function openSettingsModal() {
+      document.getElementById("setting-rate").value = usdJpyRate;
+      document.getElementById("setting-firebase-config").value = localStorage.getItem(CONFIG_KEY) || "";
+      openModal("modal-settings");
+    }
+
+    function saveRate() {
+      const v = parseFloat(document.getElementById("setting-rate").value || "155");
+      if (v > 0) {
+        usdJpyRate = v;
+        localStorage.setItem(RATE_KEY, String(v));
+        alert("為替レートを保存しました。");
+      }
+    }
+
+    function saveFirebaseConfig() {
+      const raw = document.getElementById("setting-firebase-config").value.trim();
+      try {
+        const cfg = JSON.parse(raw);
+        localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg, null, 2));
+        initFirebase(cfg);
+        alert("Firebase設定を保存しました。Googleログインをお試しください。");
+      } catch (e) {
+        alert("有効なJSON形式で貼り付けてください。");
+      }
+    }
+
+    function initFirebase(cfg) {
+      try {
+        if (typeof firebase === "undefined" || !cfg) return;
+        fbApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(cfg);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        fbAuth.onAuthStateChanged(user => {
+          fbUser = user;
+          updateAuthUI();
+          unsubs.forEach(fn => fn());
+          unsubs = [];
+          if (user) subscribeFirestore(user.uid);
+        });
+      } catch (e) { console.warn("Firebase init error:", e); }
+    }
+
+    function updateAuthUI() {
+      const dot = document.getElementById("sync-dot");
+      const txt = document.getElementById("sync-text");
+      const info = document.getElementById("auth-user-info");
+      const logoutBtn = document.getElementById("btn-logout");
+      const migBtn = document.getElementById("btn-migrate");
+      if (fbUser) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        txt.textContent = "同期中";
+        info.textContent = `ログイン中: ${fbUser.email || fbUser.uid}`;
+        logoutBtn.classList.remove("hidden");
+        migBtn.classList.remove("hidden");
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-slate-400";
+        txt.textContent = "ローカル保存";
+        info.textContent = "未ログイン（ローカル保存モード）";
+        logoutBtn.classList.add("hidden");
+        migBtn.classList.add("hidden");
+      }
+    }
+
+    function subscribeFirestore(uid) {
+      ["cards","decks","boxes"].forEach(col => {
+        const u = fbDb.collection("users").doc(uid).collection(col).onSnapshot(snap => {
+          if (!snap.empty) {
+            state[col] = snap.docs.map(d => d.data());
+            saveLocal();
+            renderCurrentTab();
+          }
+        }, err => console.warn("Snapshot error:", err));
+        unsubs.push(u);
+      });
+    }
+
+    async function loginWithGoogle() {
+      if (!fbAuth) {
+        alert("先にFirebase Config（JSON）を保存してください。");
+        return;
+      }
+      const provider = new firebase.auth.GoogleAuthProvider();
+      try {
+        await fbAuth.signInWithPopup(provider);
+      } catch (e) {
+        if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
+          await fbAuth.signInWithRedirect(provider);
+        } else {
+          alert("ログインに失敗しました: " + (e.message || e.code));
+        }
+      }
+    }
+
+    async function logoutFirebase() {
+      if (fbAuth) await fbAuth.signOut();
+    }
+
+    async function migrateLocalToFirestore() {
+      if (!fbDb || !fbUser) return;
+      if (!confirm("現在のローカルデータをFirestoreへ一括アップロードしますか？")) return;
+      const base = fbDb.collection("users").doc(fbUser.uid);
+      for (const col of ["cards","decks","boxes"]) {
+        for (const item of state[col]) {
+          await base.collection(col).doc(item.id).set(item);
+        }
+      }
+      alert("Firestoreへの移行が完了しました！");
+    }
+
+    // Modal Helpers
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    // iPhone blur zoom safety
+    document.addEventListener("focusout", () => {
+      setTimeout(() => { window.scrollTo(window.scrollX, window.scrollY); }, 60);
+    });
+
+    // Bind card search input without losing focus
+    document.getElementById("card-search-input").addEventListener("input", () => {
+      renderCardsList();
+    });
+
+    // Boot
+    loadLocal();
+    renderCurrentTab();
+    try {
+      const savedCfg = localStorage.getItem(CONFIG_KEY);
+      if (savedCfg) initFirebase(JSON.parse(savedCfg));
+    } catch (e) {}
+  </script>
+</body>
+</html>
