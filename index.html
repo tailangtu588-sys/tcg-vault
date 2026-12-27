@@ -109,7 +109,7 @@
       position: static;
       background: #0b0f19;
       border-top: 1px solid var(--border);
-      padding: 4px 6px max(6px, calc(env(safe-area-inset-bottom) - 10px));
+      padding: 6px 6px env(safe-area-inset-bottom, 8px);
       z-index: 40;
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -120,8 +120,8 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
-      padding: 6px 2px 4px;
+      gap: 3px;
+      padding: 6px 2px;
       border-radius: 12px;
       font-size: 11px;
       color: var(--muted);
@@ -1631,6 +1631,13 @@
     // Boot
     loadLocal();
     renderCurrentTab();
+    setTimeout(() => {
+      window.scrollTo(0, 0);
+      document.body.style.transform = "translateZ(0)";
+      requestAnimationFrame(() => {
+        document.body.style.transform = "";
+      });
+    }, 100);
     try {
       const savedCfg = localStorage.getItem(CONFIG_KEY);
       if (savedCfg) initFirebase(JSON.parse(savedCfg));
