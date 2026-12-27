@@ -1580,7 +1580,6 @@
     function syncViewportHeight() {
       const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       document.documentElement.style.setProperty("--app-vh", `${vh}px`);
-      document.body.style.height = `${vh}px`;
       const mainEl = document.querySelector("main");
       if (mainEl) mainEl.scrollTop = mainEl.scrollTop;
     }
