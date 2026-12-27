@@ -81,12 +81,16 @@
     }
     .nav-bar {
       position: fixed;
-      bottom: 0; left: 0; right: 0;
-      background: rgba(11, 15, 25, 0.94);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      transform: translate3d(0, 0, 0);
+      will-change: transform;
+      background: rgba(11, 15, 25, 0.96);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-top: 1px solid var(--border);
-      padding: 6px 6px calc(2px + env(safe-area-inset-bottom));
+      padding: 6px 6px env(safe-area-inset-bottom);
       z-index: 40;
       display: grid;
       grid-template-columns: repeat(5, 1fr);
