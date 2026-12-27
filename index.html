@@ -1573,11 +1573,19 @@
 
     // Modal Helpers
     function openModal(id) { document.getElementById(id).classList.add("open"); }
-    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+      const mainEl = document.querySelector('main');
+      requestAnimationFrame(() => {
+        window.scrollTo(0, 0);
+        if (mainEl) mainEl.scrollTop = mainEl.scrollTop;
+      });
+      setTimeout(() => { window.scrollTo(0, 0); }, 120);
+    }
 
     // iPhone blur zoom safety
     document.addEventListener("focusout", () => {
-      setTimeout(() => { window.scrollTo(window.scrollX, window.scrollY); }, 60);
+      setTimeout(() => { window.scrollTo(0, 0); }, 60);
     });
 
     // Bind card search input without losing focus
