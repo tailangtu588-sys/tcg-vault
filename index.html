@@ -1578,7 +1578,7 @@
 
     // Modal Helpers
     function syncViewportHeight() {
-      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const vh = window.innerHeight;
       document.documentElement.style.setProperty("--app-vh", `${vh}px`);
       const mainEl = document.querySelector("main");
       if (mainEl) mainEl.scrollTop = mainEl.scrollTop;
