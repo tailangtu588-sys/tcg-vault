@@ -123,12 +123,13 @@
     .modal-sheet {
       width: 100%;
       max-width: 560px;
-      max-height: 92vh;
+      max-height: calc(100dvh - env(safe-area-inset-top) - 10px);
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       background: #0f172a;
       border: 1px solid var(--border);
       border-radius: 22px 22px 0 0;
-      padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
+      padding: calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
     }
     @media (min-width: 640px) {
       .modal-backdrop { align-items: center; padding: 16px; }
@@ -150,7 +151,7 @@
 
   <!-- Header -->
   <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0b0f19]/90 backdrop-blur-md">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+    <div class="max-w-3xl mx-auto px-4 pb-3 flex items-center justify-between gap-2" style="padding-top: calc(12px + env(safe-area-inset-top));">
       <div>
         <h1 class="text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
           <span>TCG Vault</span>
@@ -505,10 +506,10 @@
     function formatYen(n) { return "¥" + Math.round(Number(n) || 0).toLocaleString("ja-JP"); }
     function uid(prefix) { return prefix + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7); }
     function placeholderImg(name, game) {
-      const bg = game === "MTG" ? "3b0764" : "083344";
-      const fg = game === "MTG" ? "e9d5ff" : "cffafe";
-      const label = encodeURIComponent((name || "CARD").slice(0, 14));
-      return `data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" width="252" height="352"><rect width="100%25" height="100%25" rx="14" fill="%23${bg}"/><text x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" fill="%23${fg}" font-family="sans-serif" font-size="18" font-weight="bold">${label}</text></svg>`;
+      const bg = game === "MTG" ? "%233b0764" : "%23083344";
+      const fg = game === "MTG" ? "%23e9d5ff" : "%23cffafe";
+      const tag = game === "MTG" ? "MTG" : "LORCANA";
+      return `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="252" height="352"><rect width="100%25" height="100%25" rx="14" fill="${bg}"/><text x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" fill="${fg}" font-family="sans-serif" font-size="22" font-weight="bold">${tag}</text></svg>`;
     }
 
     function loadLocal() {
@@ -785,7 +786,7 @@
       const name = document.getElementById("form-card-name").value.trim();
       const img = document.getElementById("form-card-img-preview");
       img.src = url || placeholderImg(name, formCardGame);
-      img.onerror = () => { img.src = placeholderImg(name, formCardGame); };
+      img.onerror = () => { img.onerror = null; img.src = placeholderImg(name, formCardGame); };
     }
 
     function handleImageUpload(e) {
@@ -901,8 +902,8 @@
           return;
         }
         resBox.innerHTML = lastApiResults.map((c, idx) => `
-          <div onclick="selectApiCard(${idx})" class="flex items-center gap-2.5 p-2 rounded-xl border border-slate-700 bg-slate-950 cursor-pointer ${c.isEnchanted ? "enchanted-ring" : ""}">
-            <img src="${escapeHtml(c.image || placeholderImg(c.name, formCardGame))}" onerror="this.src='${placeholderImg(c.name, formCardGame)}'" class="w-12 h-16 object-cover rounded-lg shrink-0" />
+          <div onclick="selectApiCard(${idx})" class="flex items-center gap-3 p-2 rounded-xl border border-slate-700 bg-slate-950 cursor-pointer ${c.isEnchanted ? "enchanted-ring" : ""}">
+            <img src="${escapeHtml(c.image || placeholderImg(c.name, formCardGame))}" data-fb="${placeholderImg(c.name, formCardGame)}" onload="if(!this.dataset.ok){this.dataset.ok='1'}" onerror="if(!this.dataset.err){this.dataset.err='1';this.src=this.dataset.fb;}" style="width:48px;height:68px;min-width:48px;max-width:48px;object-fit:cover;border-radius:8px;display:block;background:#1e293b;" />
             <div class="flex-1 min-w-0">
               <div class="text-xs font-bold text-white truncate">${escapeHtml(c.name)}</div>
               <div class="text-[11px] text-slate-400 truncate">${escapeHtml(c.set)}</div>
