@@ -24,16 +24,21 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0;
-      height: 100dvh;
+      height: var(--app-vh, 100dvh);
+      min-height: 0;
       overflow: hidden;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Segoe UI", sans-serif;
     }
     body {
       display: flex;
       flex-direction: column;
-      padding-bottom: 0;
+    }
+    main {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
     /* iPhone入力時の自動ズーム防止 */
     input, select, textarea {
