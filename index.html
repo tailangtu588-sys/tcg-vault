@@ -1590,19 +1590,31 @@
     }
     function openModal(id) { document.getElementById(id).classList.add("open"); }
     function closeModal(id) {
-      document.getElementById(id).classList.remove("open");
-      requestAnimationFrame(() => {
-        syncViewportHeight();
-        window.scrollTo(0, 0);
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      const active = document.activeElement;
+      if (active && modal.contains(active) && typeof active.blur === "function") {
+        active.blur();
+      }
+      modal.classList.remove("open");
+      modal.scrollTop = 0;
+
+      [0, 120, 300, 500].forEach((delay) => {
+        setTimeout(() => {
+          syncViewportHeight();
+          window.scrollTo(0, 0);
+        }, delay);
       });
     }
 
     // iPhone blur zoom safety
     document.addEventListener("focusout", () => {
+      [80, 260, 450].forEach((delay) => {
       setTimeout(() => {
         syncViewportHeight();
         window.scrollTo(0, 0);
-      }, 60);
+      }, delay);
+  });
     });
 
     // Bind card search input without losing focus
