@@ -505,11 +505,17 @@
     }
     function formatYen(n) { return "¥" + Math.round(Number(n) || 0).toLocaleString("ja-JP"); }
     function uid(prefix) { return prefix + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7); }
+    const FALLBACK_IMG = {
+      MTG: "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="252" height="352"><rect width="100%" height="100%" rx="14" fill="#3b0764"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#e9d5ff" font-family="sans-serif" font-size="22" font-weight="bold">MTG</text></svg>'),
+      Lorcana: "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="252" height="352"><rect width="100%" height="100%" rx="14" fill="#083344"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#cffafe" font-family="sans-serif" font-size="22" font-weight="bold">LORCANA</text></svg>')
+    };
     function placeholderImg(name, game) {
-      const bg = game === "MTG" ? "%233b0764" : "%23083344";
-      const fg = game === "MTG" ? "%23e9d5ff" : "%23cffafe";
-      const tag = game === "MTG" ? "MTG" : "LORCANA";
-      return `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="252" height="352"><rect width="100%25" height="100%25" rx="14" fill="${bg}"/><text x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" fill="${fg}" font-family="sans-serif" font-size="22" font-weight="bold">${tag}</text></svg>`;
+      return game === "Lorcana" ? FALLBACK_IMG.Lorcana : FALLBACK_IMG.MTG;
+    }
+    function handleImgError(img, game) {
+      if (!img || img.dataset.fbDone === "1") return;
+      img.dataset.fbDone = "1";
+      img.src = game === "Lorcana" ? FALLBACK_IMG.Lorcana : FALLBACK_IMG.MTG;
     }
 
     function loadLocal() {
@@ -614,7 +620,7 @@
           </div>
           ${recent.length ? recent.map(c => `
             <div onclick="openCardDetail('${c.id}')" class="flex items-center gap-3 p-2 rounded-xl bg-slate-900/70 border border-slate-800/80">
-              <img src="${escapeHtml(c.image || placeholderImg(c.name, c.game))}" onerror="this.src='${placeholderImg(c.name, c.game)}'" class="w-10 h-14 object-cover rounded-md shrink-0" />
+              <img src="${escapeHtml(c.image || placeholderImg(c.name, c.game))}" onerror="handleImgError(this, '${c.game}')" class="w-10 h-14 object-cover rounded-md shrink-0" />
               <div class="flex-1 min-w-0">
                 <div class="text-sm font-bold text-white truncate">${escapeHtml(c.name)}</div>
                 <div class="text-[11px] text-slate-400 truncate">${c.game} / ${escapeHtml(c.rarity)} (${escapeHtml(c.finish)}) ×${c.qty}</div>
@@ -670,7 +676,7 @@
           return `
             <div onclick="openCardDetail('${c.id}')" class="panel p-2 space-y-1.5 ${isEnch ? "enchanted-ring" : ""}">
               <div class="relative">
-                <img src="${escapeHtml(c.image || placeholderImg(c.name, c.game))}" onerror="this.src='${placeholderImg(c.name, c.game)}'" class="card-thumb" />
+                <img src="${escapeHtml(c.image || placeholderImg(c.name, c.game))}" onerror="handleImgError(this, '${c.game}')" class="card-thumb" />
                 <span class="absolute top-1.5 right-1.5 bg-black/80 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">×${c.qty}</span>
                 ${isEnch ? `<span class="absolute top-1.5 left-1.5 bg-amber-500 text-slate-950 text-[10px] font-extrabold px-1.5 py-0.5 rounded">✨ Enchanted</span>` : ""}
               </div>
@@ -684,7 +690,7 @@
       } else {
         container.innerHTML = `<div class="space-y-2">` + list.map(c => `
           <div onclick="openCardDetail('${c.id}')" class="panel p-2.5 flex items-center gap-3">
-            <img src="${escapeHtml(c.image || placeholderImg(c.name, c.game))}" onerror="this.src='${placeholderImg(c.name, c.game)}'" class="w-11 h-16 object-cover rounded-lg shrink-0" />
+            <img src="${escapeHtml(c.image || placeholderImg(c.name, c.game))}" onerror="handleImgError(this, '${c.game}')" class="w-11 h-16 object-cover rounded-lg shrink-0" />
             <div class="flex-1 min-w-0">
               <div class="text-sm font-bold text-white truncate">${escapeHtml(c.name)}</div>
               <div class="text-[11px] text-slate-400 truncate">${c.game} ・ ${escapeHtml(c.set || "-")} ・ ${escapeHtml(c.rarity)}</div>
@@ -786,7 +792,7 @@
       const name = document.getElementById("form-card-name").value.trim();
       const img = document.getElementById("form-card-img-preview");
       img.src = url || placeholderImg(name, formCardGame);
-      img.onerror = () => { img.onerror = null; img.src = placeholderImg(name, formCardGame); };
+      img.onerror = () => { handleImgError(img, formCardGame); };
     }
 
     function handleImageUpload(e) {
@@ -903,7 +909,7 @@
         }
         resBox.innerHTML = lastApiResults.map((c, idx) => `
           <div onclick="selectApiCard(${idx})" class="flex items-center gap-3 p-2 rounded-xl border border-slate-700 bg-slate-950 cursor-pointer ${c.isEnchanted ? "enchanted-ring" : ""}">
-            <img src="${escapeHtml(c.image || placeholderImg(c.name, formCardGame))}" data-fb="${placeholderImg(c.name, formCardGame)}" onload="if(!this.dataset.ok){this.dataset.ok='1'}" onerror="if(!this.dataset.err){this.dataset.err='1';this.src=this.dataset.fb;}" style="width:48px;height:68px;min-width:48px;max-width:48px;object-fit:cover;border-radius:8px;display:block;background:#1e293b;" />
+            <img src="${escapeHtml(c.image || placeholderImg(c.name, formCardGame))}" onerror="handleImgError(this, formCardGame)" class="w-12 h-16 object-cover rounded-lg shrink-0 bg-slate-800" />
             <div class="flex-1 min-w-0">
               <div class="text-xs font-bold text-white truncate">${escapeHtml(c.name)}</div>
               <div class="text-[11px] text-slate-400 truncate">${escapeHtml(c.set)}</div>
@@ -977,7 +983,7 @@
           <button onclick="closeModal('modal-card-detail')" class="text-slate-400 text-xl px-2">×</button>
         </div>
         <div class="flex justify-center">
-          <img src="${escapeHtml(c.image || placeholderImg(c.name, c.game))}" onerror="this.src='${placeholderImg(c.name, c.game)}'" class="w-48 rounded-2xl border border-slate-700" />
+          <img src="${escapeHtml(c.image || placeholderImg(c.name, c.game))}" onerror="handleImgError(this, '${c.game}')" class="w-48 rounded-2xl border border-slate-700" />
         </div>
         <div class="text-center space-y-1">
           <div class="text-lg font-extrabold text-white">${escapeHtml(c.name)}</div>
@@ -1131,7 +1137,7 @@
           return `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">` + arr.map((item, idx) => `
             <div class="panel p-1.5 space-y-1">
               <div class="relative">
-                <img src="${escapeHtml(item.image || placeholderImg(item.name, d.game))}" onerror="this.src='${placeholderImg(item.name, d.game)}'" class="card-thumb" />
+                <img src="${escapeHtml(item.image || placeholderImg(item.name, d.game))}" onerror="handleImgError(this, '${d.game}')" class="card-thumb" />
                 <span class="absolute top-1 right-1 bg-black/80 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">×${item.qty}</span>
               </div>
               <div class="text-[11px] font-bold text-white truncate">${escapeHtml(item.name)}</div>
@@ -1144,7 +1150,7 @@
         }
         return `<div class="space-y-1.5">` + arr.map((item, idx) => `
           <div class="flex items-center gap-2 p-2 rounded-xl bg-slate-900 border border-slate-800">
-            <img src="${escapeHtml(item.image || placeholderImg(item.name, d.game))}" onerror="this.src='${placeholderImg(item.name, d.game)}'" class="w-8 h-11 object-cover rounded shrink-0" />
+            <img src="${escapeHtml(item.image || placeholderImg(item.name, d.game))}" onerror="handleImgError(this, '${d.game}')" class="w-8 h-11 object-cover rounded shrink-0" />
             <div class="flex-1 min-w-0">
               <div class="text-xs font-bold text-white truncate">${escapeHtml(item.name)}</div>
               <div class="text-[10px] text-slate-400 truncate">${escapeHtml(item.set || "")}</div>
